@@ -759,7 +759,8 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase();
+  // Physical keys, so j/k/s/c/o also work with a non-Latin layout (Russian, Greek…); digits stay as typed.
+  const k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
   if (k === 'j' || e.key === 'ArrowDown') { e.preventDefault(); move(1); }
   else if (k === 'k' || e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
   else if (KEY_STATUS[k]) { e.preventDefault(); setStatus(activeId, KEY_STATUS[k]); } // setStatus may focus the comment, and the key would be typed into it

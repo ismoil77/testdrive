@@ -334,3 +334,27 @@ test('ignores saves that arrive after finish', async () => {
   await s.exited;
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'results.json'), 'utf8')).finished, true);
 });
+
+test('prints only the port it got when the preferred one is taken', async (t) => {
+  const dir = makeRun();
+  const first = await startServer(dir);
+  t.after(() => first.child.kill());
+  const second = await startServer(dir); // same run name, same preferred port
+  t.after(() => second.child.kill());
+  await new Promise((r) => setTimeout(r, 300));
+  const urls = second.output().match(/testdrive: http:\/\/127\.0\.0\.1:\d+\//g);
+  assert.equal(urls.length, 1, second.output());
+  assert.notEqual(second.url, first.url);
+});
+
+test('an attached html file is served as a download, the page has a CSP', async (t) => {
+  const s = await startServer(makeRun());
+  t.after(() => s.child.kill());
+  assert.equal((await put(s, 'media/x.html', '<script>alert(1)</script>')).status, 204);
+  const r = await fetch(s.url + 'media/x.html');
+  assert.equal(r.headers.get('content-disposition'), 'attachment');
+  assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+  const img = await fetch(s.url + 'media/x.html'.replace('.html', '.png'));
+  assert.equal(img.status, 404);
+  assert.match((await fetch(s.url)).headers.get('content-security-policy'), /frame-ancestors 'none'/);
+});
